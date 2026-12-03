@@ -1,25 +1,25 @@
 instance,comparison,U,p,p_holm,r,significant
-tr14,GA vs MMAS (ls=0),6.00,0.504985,1,-0.3333,nem
-tr14,GA vs MMAS (ls=1),4.50,nan,1,0.0000,nem
-tr14,GA+2opt vs GA,3.00,0.252493,1,0.3333,nem
-tr14,MMAS+2opt vs MMAS,4.50,1,1,0.0000,nem
-tr14,GA vs Random (ls=0),0.00,0.0382613,1,1.0000,nem
-tr14,GA vs NN (ls=0),2.50,0.23975,1,0.4444,nem
-tr14,MMAS vs Random (ls=0),0.00,0.0318013,1,1.0000,nem
-tr14,MMAS vs NN (ls=0),1.50,0.0983528,1,0.6667,nem
-kp16,GA vs MMAS (ls=0),6.00,0.504985,1,-0.3333,nem
-kp16,GA vs MMAS (ls=1),4.50,nan,1,0.0000,nem
-kp16,GA+2opt vs GA,3.00,0.252493,1,0.3333,nem
-kp16,MMAS+2opt vs MMAS,4.50,1,1,0.0000,nem
-kp16,GA vs Random (ls=0),0.00,0.0382613,1,1.0000,nem
-kp16,GA vs NN (ls=0),4.00,0.5,1,0.1111,nem
-kp16,MMAS vs Random (ls=0),0.00,0.0318013,1,1.0000,nem
-kp16,MMAS vs NN (ls=0),1.50,0.0938162,1,0.6667,nem
-hu20,GA vs MMAS (ls=0),9.00,0.0636026,0.508821,-1.0000,nem
-hu20,GA vs MMAS (ls=1),4.50,nan,0.508821,0.0000,nem
-hu20,GA+2opt vs GA,0.00,0.0318013,0.508821,1.0000,nem
-hu20,MMAS+2opt vs MMAS,4.50,1,1,0.0000,nem
-hu20,GA vs Random (ls=0),0.00,0.05,0.508821,1.0000,nem
-hu20,GA vs NN (ls=0),9.00,0.989794,1,-1.0000,nem
-hu20,MMAS vs Random (ls=0),0.00,0.0318013,0.508821,1.0000,nem
-hu20,MMAS vs NN (ls=0),4.50,1,1,0.0000,nem
+tr14,GA vs MMAS (ls=0),450.00,1,1,0.0000,nem
+tr14,GA vs MMAS (ls=1),450.00,1,1,0.0000,nem
+tr14,GA+2opt vs GA,450.00,1,1,0.0000,nem
+tr14,MMAS+2opt vs MMAS,450.00,1,1,0.0000,nem
+tr14,GA vs Random (ls=0),0.00,6.0589e-13,4.84712e-12,1.0000,igen
+tr14,GA vs NN (ls=0),450.00,1,1,0.0000,nem
+tr14,MMAS vs Random (ls=0),0.00,6.0589e-13,4.84712e-12,1.0000,igen
+tr14,MMAS vs NN (ls=0),450.00,1,1,0.0000,nem
+kp16,GA vs MMAS (ls=0),540.00,0.010953,0.0438119,-0.2000,igen
+kp16,GA vs MMAS (ls=1),450.00,1,1,0.0000,nem
+kp16,GA+2opt vs GA,360.00,0.00547649,0.0273825,0.2000,igen
+kp16,MMAS+2opt vs MMAS,450.00,1,1,0.0000,nem
+kp16,GA vs Random (ls=0),0.00,3.19349e-12,2.23544e-11,1.0000,igen
+kp16,GA vs NN (ls=0),344.50,0.0317332,0.0951997,0.2344,nem
+kp16,MMAS vs Random (ls=0),0.00,6.0589e-13,4.84712e-12,1.0000,igen
+kp16,MMAS vs NN (ls=0),240.00,1.40748e-05,8.44486e-05,0.4667,igen
+hu20,GA vs MMAS (ls=0),750.00,1.25953e-07,5.0381e-07,-0.6667,igen
+hu20,GA vs MMAS (ls=1),450.00,1,1,0.0000,nem
+hu20,GA+2opt vs GA,150.00,6.29763e-08,3.14881e-07,0.6667,igen
+hu20,MMAS+2opt vs MMAS,450.00,1,1,0.0000,nem
+hu20,GA vs Random (ls=0),0.00,1.30765e-11,7.8459e-11,1.0000,igen
+hu20,GA vs NN (ls=0),305.50,0.0123823,0.037147,0.3211,igen
+hu20,MMAS vs Random (ls=0),0.00,6.0589e-13,4.24123e-12,1.0000,igen
+hu20,MMAS vs NN (ls=0),30.00,5.14517e-13,4.11614e-12,0.9333,igen

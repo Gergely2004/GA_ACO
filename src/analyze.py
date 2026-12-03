@@ -45,6 +45,161 @@ def holm_bonferroni(p_vals):
     return adj
 
 
+def mann_whitney(x, y, alternative):
+    pooled = np.asarray([*x, *y], dtype=float)
+    if np.all(pooled == pooled[0]):
+        return len(x) * len(y) / 2, 1.0
+    return mannwhitneyu(x, y, alternative=alternative, method="asymptotic")
+
+
+def write_expected_vs_actual(path, runs, summary_rows, mw_rows, refs):
+    instances = ["tr14", "kp16", "hu20"]
+    configs = [("ga", 0), ("ga", 1), ("mmas", 0), ("mmas", 1), ("random", 0), ("nn", 0)]
+    grouped = {}
+    for run in runs:
+        key = (run["instance"], run["algo"], run["ls"])
+        grouped.setdefault(key, []).append(run)
+
+    summaries = {
+        (row["instance"], row["algo"], row["ls"]): row
+        for row in summary_rows
+    }
+
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("# Elvárt vs. kapott eredmények\n\n")
+        fh.write("Az eredmények az elemzéshez megadott `all_runs.csv` alapján készültek. ")
+        fh.write("A százalékos eltéréseknél a kisebb érték a jobb.\n\n")
+        fh.write("| Követelmény | Elvárt | Kapott | Teljesül-e |\n")
+        fh.write("|---|---|---|---|\n")
+
+        test_paths = [
+            "tests/test_held_karp.py",
+            "tests/test_ga.py",
+            "tests/test_mmas.py",
+        ]
+        tests_exist = all(os.path.isfile(os.path.join(os.path.dirname(__file__), "..", p)) for p in test_paths)
+        test_status = "Tesztkód megvan; futtatási állapot nincs a CSV-ben" if tests_exist else "Nem"
+        test_actual = (
+            "Held–Karp brute-force teszt; GA és MMAS optimumteszt a `subset10` példányon"
+            if tests_exist
+            else "A szükséges automatizált tesztfájlok hiányoznak"
+        )
+        fh.write(
+            f"| Ismert optimumú kis példány | Held–Karp optimum; GA és MMAS érje el | "
+            f"{test_actual} | {test_status} |\n"
+        )
+
+        for inst in instances:
+            for algo in ("ga", "mmas"):
+                algorithm_summary = summaries.get((inst, algo, 0))
+                random_summary = summaries.get((inst, "random", 0))
+                nn_summary = summaries.get((inst, "nn", 0))
+                if not all((algorithm_summary, random_summary, nn_summary)):
+                    continue
+                beats_random = algorithm_summary["median"] < random_summary["median"]
+                beats_nn = algorithm_summary["median"] < nn_summary["median"]
+                eval_schedules = [
+                    {
+                        run["seed"]: run["evals"]
+                        for run in grouped.get((inst, compared_algo, 0), [])
+                    }
+                    for compared_algo in (algo, "random", "nn")
+                ]
+                same_eval_schedule = eval_schedules[0] == eval_schedules[1] == eval_schedules[2]
+                algorithm_evals = set(eval_schedules[0].values())
+                random_evals = set(eval_schedules[1].values())
+                nn_evals = set(eval_schedules[2].values())
+                actual = (
+                    f"{algo.upper()} medián eltérése {algorithm_summary['median']:.4f}%; "
+                    f"Random {random_summary['median']:.4f}%; NN {nn_summary['median']:.4f}%; "
+                    f"kiértékelésszámok: {sorted(algorithm_evals)}, "
+                    f"{sorted(random_evals)}, {sorted(nn_evals)}"
+                )
+                if not same_eval_schedule:
+                    status = "Nem igazolható (seedenként eltérő kiértékelésszám)"
+                else:
+                    status = "Igen" if beats_random and beats_nn else "Nem"
+                fh.write(
+                    f"| {inst.upper()} {algo.upper()} veri mindkét alapvonalat (medián) | "
+                    f"Kisebb eltérés, mint Random és NN | {actual} | {status} |\n"
+                )
+
+        required_groups = [(inst, algo, ls) for inst in instances for algo, ls in configs]
+        counts = [len(grouped.get(key, [])) for key in required_groups]
+        minimum_runs = min(counts, default=0)
+        complete_run_count = len(counts) == len(instances) * len(configs) and minimum_runs >= 30
+        fh.write(
+            f"| Legalább 30 futás minden konfigurációban | 30 seed/config | "
+            f"{minimum_runs}–{max(counts, default=0)} futás/config, "
+            f"{len(runs)} összes futás | {'Igen' if complete_run_count else 'Nem'} |\n"
+        )
+        observed_evals = sorted({run["evals"] for run in runs})
+        uniform_budget = len(observed_evals) <= 1
+        fh.write(
+            f"| Egységes kiértékelésszám az összes futásban | Egy közös kiértékelésszám | "
+            f"{', '.join(map(str, observed_evals)) or 'nincs adat'} | "
+            f"{'Igen' if uniform_budget else 'Nem (vegyes kiértékelésszám)'} |\n"
+        )
+
+        expected_tests = len(instances) * 8
+        test_coverage = len(mw_rows) >= expected_tests and all(
+            np.isfinite(float(row["p"])) and np.isfinite(float(row["p_holm"]))
+            for row in mw_rows
+        )
+        stats_ready = complete_run_count and len(summary_rows) == len(required_groups) and test_coverage
+        stats_actual = (
+            f"{len(summary_rows)} konfiguráció összesítése mediánnal és Q1–Q3-mal; "
+            f"{len(mw_rows)}/{expected_tests} érvényes Mann–Whitney összehasonlítás"
+        )
+        fh.write(
+            f"| Medián, IQR és statisztikai összehasonlítás | 30 futásból számítva | "
+            f"{stats_actual} | {'Igen' if stats_ready else 'Nem'} |\n"
+        )
+
+        for algo in ("ga", "mmas"):
+            ablation_counts = [
+                (len(grouped.get((inst, algo, 0), [])), len(grouped.get((inst, algo, 1), [])))
+                for inst in instances
+            ]
+            ablation_ready = all(off >= 30 and on >= 30 for off, on in ablation_counts)
+            actual = ", ".join(
+                f"{inst.upper()}: ls=0 {off}, ls=1 {on}"
+                for inst, (off, on) in zip(instances, ablation_counts)
+            )
+            fh.write(
+                f"| {algo.upper()} 2-opt ablation | 2-opt ki/be összehasonlítása | "
+                f"{actual} futás | {'Igen' if ablation_ready else 'Nem'} |\n"
+            )
+
+        for inst, target in (("tr14", 1071.4), ("hu20", 1281.6)):
+            ref_info = refs.get(inst, {})
+            computed = ref_info.get("computed_km") if isinstance(ref_info, dict) else None
+            best_rows = [
+                run for run in runs
+                if run["instance"] == inst and run["algo"] in ("ga", "mmas")
+            ]
+            best_len = min((run["best_len"] for run in best_rows), default=None)
+            target_matches_data = computed is not None and abs(computed - target) <= 0.1
+            if best_len is None:
+                actual = "Nincs GA/MMAS futási adat"
+                status = "Nem"
+            elif not target_matches_data:
+                actual = (
+                    f"Legjobb út {best_len:.2f} km; adatreferencia "
+                    f"{computed:.2f} km, hivatalos cél {target:.1f} km"
+                    if computed is not None
+                    else f"Legjobb út {best_len:.2f} km; adatreferencia nem található"
+                )
+                status = "Nem összevethető (referenciaeltérés)"
+            else:
+                actual = f"Legjobb GA/MMAS út: {best_len:.2f} km"
+                status = "Igen" if best_len <= target + 0.05 else "Nem"
+            fh.write(
+                f"| {inst.upper()} hivatalos optimum | Legfeljebb {target:.1f} km | "
+                f"{actual} | {status} |\n"
+            )
+
+
 def analyze(runs_csv, out_dir="results", data_dir="data"):
     os.makedirs(out_dir, exist_ok=True)
     runs = load_runs(runs_csv)
@@ -121,7 +276,7 @@ def analyze(runs_csv, out_dir="results", data_dir="data"):
             y = [r["dev_pct"] for r in runs if r["instance"] == inst and r["algo"] == a2 and r["ls"] == l2]
             if len(x) < 2 or len(y) < 2:
                 continue
-            stat, p = mannwhitneyu(x, y, alternative=alt)
+            stat, p = mann_whitney(x, y, alternative=alt)
             r_rb = 1.0 - (2.0 * stat) / (len(x) * len(y))
             inst_tests.append((label, stat, p, r_rb))
 
@@ -159,21 +314,7 @@ def analyze(runs_csv, out_dir="results", data_dir="data"):
             )
 
     eva_path = os.path.join(out_dir, "expected_vs_actual.md")
-    with open(eva_path, "w", encoding="utf-8") as fh:
-        fh.write("# Elvárt vs. kapott eredmények\n\n")
-        fh.write("| Követelmény | Elvárt | Kapott | Teljesül-e |\n")
-        fh.write("|---|---|---|---|\n")
-
-        tr_ga = next((r["best_km"] for r in summary_rows if r["instance"] == "tr14" and r["algo"] == "ga" and r["ls"] == 1), None)
-        tr_mm = next((r["best_km"] for r in summary_rows if r["instance"] == "tr14" and r["algo"] == "mmas" and r["ls"] == 1), None)
-        if tr_ga is not None and tr_mm is not None:
-            ok = abs(tr_ga - 1071.4) <= 0.1 and abs(tr_mm - 1071.4) <= 0.1
-            fh.write(f"| TR-14 GA és MMAS legjobb futás | 1071,4 km | GA: {tr_ga:.2f} km, MMAS: {tr_mm:.2f} km | {'Igen' if ok else 'Nem'} |\n")
-
-        hu_best = min([r["best_km"] for r in summary_rows if r["instance"] == "hu20" and r["algo"] in ("ga", "mmas")], default=None)
-        if hu_best is not None:
-            ok_hu = abs(hu_best - 1281.6) <= 0.1
-            fh.write(f"| HU-20 legalább egyik eléri az optimumot | 1281,6 km | {hu_best:.2f} km | {'Igen' if ok_hu else 'Nem'} |\n")
+    write_expected_vs_actual(eva_path, runs, summary_rows, mw_rows, refs)
 
     print(f"Elemzés elkészült: {out_dir}")
 

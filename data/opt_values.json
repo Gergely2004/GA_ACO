@@ -2,21 +2,21 @@
   "subset10": {
     "file": "subset10.csv",
     "target_km": 443.3,
-    "computed_km": 817.41
+    "computed_km": 443.17
   },
   "tr14": {
     "file": "cities_tr14.csv",
     "target_km": 1071.4,
-    "computed_km": 1012.91
+    "computed_km": 1070.1
   },
   "kp16": {
     "file": "cities_kp16.csv",
     "target_km": null,
-    "computed_km": 1666.55
+    "computed_km": 1731.12
   },
   "hu20": {
     "file": "cities_hu20.csv",
     "target_km": 1281.6,
-    "computed_km": 1248.44
+    "computed_km": 1281.71
   }
 }
